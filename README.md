@@ -3,11 +3,11 @@
 ![妙计巡御体检与交互式修复演示](docs/demo/check.gif)
 
 ```bash
-curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh && less check.sh && sudo bash check.sh --version v0.4.0
-curl -fsSL https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh | sudo bash -s -- --version v0.4.0
+curl -fsSLO https://github.com/witkitlab/witshield/releases/latest/download/check.sh && less check.sh && sudo bash check.sh
+curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check.sh | sudo bash
 ```
 
-**v0.4.0 已发布**，可用以上命令运行体检。`--fix` 仍为实验性功能，使用前请核对下面的修复范围与风险。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。
+以上命令使用 GitHub 的最新稳定发行版。`--fix` 在 v0.4.0 为实验性功能，使用前请核对对应版本的发布说明与修复范围。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。[最新稳定发行版](https://github.com/witkitlab/witshield/releases/latest)
 
 [产品官网](https://witshield.witkitlab.com) · [English](README.en.md) · [安全模型](docs/threat-model.md) · [参与贡献](CONTRIBUTING.md)
 
@@ -94,6 +94,8 @@ witshield check --ai
 ```
 
 这些是兼容接口的配置示例，不代表每个地域、模型和供应商实现均已实测。默认协议为 `openai_chat`，也支持 `openai_responses` 和 `anthropic_messages`；详见 [AI 提供方配置](docs/ai-providers.md)。
+
+独立 CLI 的默认生成额度为 1200 token。如果推理型模型用完额度后还未生成正文，可通过 `WITSHIELD_AI_MAX_OUTPUT_TOKENS` 设置 `1` 到 `16384` 之间的生成额度。
 
 `--ai` 会把安全分、已完成与总检查数、问题等级和中文标题，以及 SSH 登录失败次数和来源数量发送给你配置的上游；读不到 SSH 日志时会说明次数未知。不会发送 IP 地址、证据原文、主机名、日志或文件内容。使用前请确认上游的数据保留政策。模型回答只用于展示，不能触发修复。示例使用已下载的独立程序，不需要向 root 环境传递 API Key。
 

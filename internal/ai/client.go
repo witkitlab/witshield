@@ -399,7 +399,8 @@ func parseResponse(protocol domain.AIProtocol, data []byte) (string, error) {
 	case domain.AIProtocolOpenAIChat:
 		var x struct {
 			Choices []struct {
-				Message struct {
+				FinishReason string `json:"finish_reason"`
+				Message      struct {
 					Content string `json:"content"`
 				} `json:"message"`
 			} `json:"choices"`
@@ -407,8 +408,14 @@ func parseResponse(protocol domain.AIProtocol, data []byte) (string, error) {
 		if err := json.Unmarshal(data, &x); err != nil {
 			return "", err
 		}
-		if len(x.Choices) > 0 && x.Choices[0].Message.Content != "" {
-			return x.Choices[0].Message.Content, nil
+		if len(x.Choices) > 0 {
+			choice := x.Choices[0]
+			if choice.Message.Content != "" {
+				return choice.Message.Content, nil
+			}
+			if choice.FinishReason == "length" {
+				return "", errors.New("response was incomplete: max_tokens")
+			}
 		}
 	case domain.AIProtocolAnthropic:
 		var x struct {
