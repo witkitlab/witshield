@@ -62,7 +62,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			if err != nil {
 				return domain.Report{}, nil, err
 			}
-			report, err := scanner.NewWithHost(host, false).Scan(ctx, "local")
+			report, err := scanner.NewWithHost(host, false, scanner.StandaloneChecks()...).Scan(ctx, "local")
 			return report, func(ctx context.Context) ([]string, error) {
 				out, err := host.Probe(ctx, scanner.ProbeUpdates)
 				return ParseAptSimulate(out), err

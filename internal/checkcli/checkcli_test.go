@@ -15,19 +15,29 @@ import (
 )
 
 func TestCatalogCoversEveryScannerTitle(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join("..", "scanner", "scanner.go"))
+	paths, err := filepath.Glob(filepath.Join("..", "scanner", "*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	re := regexp.MustCompile(`(?:finding\(domain\.Severity\w+, "\w+", |title: )"([^"]+)"`)
-	matches := re.FindAllStringSubmatch(string(src), -1)
-	if len(matches) < 10 {
-		t.Fatalf("expected to find scanner titles, got %d", len(matches))
-	}
-	for _, m := range matches {
-		if _, ok := catalog[m[1]]; !ok {
-			t.Errorf("no Chinese advice for scanner finding %q", m[1])
+	count := 0
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
 		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range re.FindAllStringSubmatch(string(src), -1) {
+			count++
+			if _, ok := catalog[match[1]]; !ok {
+				t.Errorf("no Chinese advice for scanner finding %q", match[1])
+			}
+		}
+	}
+	if count < 10 {
+		t.Fatalf("expected to find scanner titles, got %d", count)
 	}
 }
 
