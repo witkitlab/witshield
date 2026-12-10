@@ -3,11 +3,11 @@
 ![妙计巡御体检与交互式修复演示](docs/demo/check.gif)
 
 ```bash
-curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh && less check.sh && sudo bash check.sh --version v0.4.0
-curl -fsSL https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh | sudo bash -s -- --version v0.4.0
+curl -fsSLO https://github.com/witkitlab/witshield/releases/latest/download/check.sh && less check.sh && sudo bash check.sh
+curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check.sh | sudo bash
 ```
 
-**v0.4.0 已发布**，可用以上命令运行体检。`--fix` 仍为实验性功能，使用前请核对下面的修复范围与风险。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。
+以上命令使用 GitHub 的最新稳定发行版。`--fix` 在 v0.4.0 为实验性功能，使用前请核对对应版本的发布说明与修复范围。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。[最新稳定发行版](https://github.com/witkitlab/witshield/releases/latest)
 
 [产品官网](https://witshield.witkitlab.com) · [English](README.en.md) · [安全模型](docs/threat-model.md) · [参与贡献](CONTRIBUTING.md)
 

@@ -3,11 +3,11 @@
 ![WitShield check and interactive repair demo](docs/demo/check.gif)
 
 ```bash
-curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh && less check.sh && sudo bash check.sh --version v0.4.0
-curl -fsSL https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh | sudo bash -s -- --version v0.4.0
+curl -fsSLO https://github.com/witkitlab/witshield/releases/latest/download/check.sh && less check.sh && sudo bash check.sh
+curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check.sh | sudo bash
 ```
 
-**v0.4.0 is available.** Use the commands above for a one-shot check. Repairs with `--fix` remain experimental; review the scope and risks below first. The first downloads the script for review; the second executes the downloaded script directly. The script checks the binary's SHA-256 and the GitHub release workflow's Sigstore identity before running it. Review the script itself and trust its download source.
+These commands run a one-shot check with the latest stable release from GitHub. In v0.4.0, repairs with `--fix` are experimental. Review the release notes and repair scope for the version you use. The first command downloads the script for review. The second executes the downloaded script directly. The script checks the binary's SHA-256 and the GitHub release workflow's Sigstore identity before running it. Review the script itself and trust its download source. [Latest stable release](https://github.com/witkitlab/witshield/releases/latest)
 
 [中文说明](README.md) · [Website](https://witshield.witkitlab.com) · [Threat model](docs/threat-model.md) · [Contributing](CONTRIBUTING.md)
 
