@@ -2,6 +2,7 @@ package checkcli
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -9,6 +10,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/witkitlab/witshield/internal/domain"
 	"golang.org/x/image/font"
@@ -51,8 +53,7 @@ func newCardData(r domain.Report, stats SSHFailures, hideNumbers bool) cardData 
 	if stats.Available && stats.Total != nil && *stats.Total >= 0 {
 		c.sshFailures = cardCount(*stats.Total, hideNumbers)
 	}
-	findings := Sorted(r.Findings)
-	for _, finding := range findings[:min(3, len(findings))] {
+	for _, finding := range Sorted(r.Findings) {
 		title := "其他安全发现"
 		if advice, known := catalog[finding.Title]; known {
 			title = advice.Title
@@ -61,7 +62,14 @@ func newCardData(r domain.Report, stats SSHFailures, hideNumbers bool) cardData 
 		if !known {
 			level = severityLabel[domain.SeverityInfo]
 		}
-		c.findings = append(c.findings, cardFinding{level: level, title: title})
+		cardItem := cardFinding{level: level, title: title}
+		if slices.Contains(c.findings, cardItem) {
+			continue
+		}
+		c.findings = append(c.findings, cardItem)
+		if len(c.findings) == 3 {
+			break
+		}
 	}
 	return c
 }
@@ -171,5 +179,10 @@ func writeCard(path string, c cardData) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(out.Name(), path)
+	// Link the completed PNG into place only if the destination is absent.
+	err = os.Link(out.Name(), path)
+	if errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("目标已存在，请用 --card-out 选择新路径：%w", err)
+	}
+	return err
 }

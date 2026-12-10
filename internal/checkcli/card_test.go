@@ -28,7 +28,7 @@ func TestCardDataKeepsOnlyShareableFields(t *testing.T) {
 		Severity: domain.SeverityCritical, Title: "private-host",
 		Description: "raw log", Evidence: "192.0.2.1",
 	}
-	r := report(65, portFinding, finding, portFinding, unknown)
+	r := report(65, portFinding, finding, portFinding, unknown, finding)
 	r.Summary = []byte(`{"checks":8,"completedChecks":6,"checkErrors":["private-host"]}`)
 	card := newCardData(r, stats, true)
 	expected := []cardFinding{
@@ -185,6 +185,18 @@ func TestRunCardPathAndJSONOutput(t *testing.T) {
 	}
 	if _, err := os.Stat(path); err != nil {
 		t.Fatal(err)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	const existing = "existing content"
+	if err := os.WriteFile(path, []byte(existing), 0600); err != nil {
+		t.Fatal(err)
+	}
+	code = runWithDependencies(context.Background(), []string{"--card-out", path}, strings.NewReader(""), &stdout, &stderr, deps)
+	got, err := os.ReadFile(path)
+	if err != nil || code != 2 || !strings.Contains(stderr.String(), "目标已存在") || string(got) != existing {
+		t.Fatalf("code=%d stderr=%s contents=%q err=%v", code, &stderr, got, err)
 	}
 
 	stdout.Reset()

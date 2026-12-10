@@ -37,7 +37,7 @@ witshield version
 
 Check exit codes: `0` for a score of at least 60, `1` below 60, `2` for usage or runtime errors. Inspect JSON `summary` for incomplete coverage. `--fix` still returns according to the score before repairs; exit code `0` does not mean every repair succeeded. Inspect each repair result and scan again for a new score.
 
-In builds from the current main branch, `witshield check --card` creates a shareable `witshield-card.png` in the current directory with the score, grade, priority findings, and 24-hour SSH failure count when available. Use `--card-hide-numbers` to show a range for the count or `--card-out PATH` to choose the destination. PNG generation runs offline and omits hostnames, IP addresses, and raw evidence. Use `witshield check --card-license` to read the embedded font license.
+In builds from the current main branch, `witshield check --card` creates a shareable `witshield-card.png` in the current directory with the score, grade, priority findings, and 24-hour SSH failure count when available. Use `--card-hide-numbers` to show a range for the count or `--card-out PATH` to choose the destination. If the destination already exists, choose a new path. PNG generation runs offline and omits hostnames, IP addresses, and raw evidence. Use `witshield check --card-license` to read the embedded font license.
 
 ## Why allow repairs?
 
