@@ -93,7 +93,7 @@ func TestManagementPanelPorts(t *testing.T) {
 		onePanelCtlConfig: []byte("ORIGINAL_PASSWORD=fixture-secret\nORIGINAL_PORT=\"49152\"\n"),
 	}}
 	findings, err := checkPanelPorts(context.Background(), host)
-	if err != nil || len(findings) != 2 || findings[0].Evidence != "BaoTa TCP 8888" || findings[1].Evidence != "1Panel TCP 49152" || findings[0].Severity != domain.SeverityMedium || findings[1].Severity != domain.SeverityMedium {
+	if err == nil || !strings.Contains(err.Error(), "TCP 49152 仅匹配安装时记录的端口") || len(findings) != 1 || findings[0].Evidence != "BaoTa TCP 8888" || findings[0].Severity != domain.SeverityMedium {
 		t.Fatalf("findings=%#v err=%v", findings, err)
 	}
 	findings, err = checkPanelPorts(context.Background(), deniedVPSHost{host, onePanelCtlConfig})
@@ -109,6 +109,29 @@ func TestManagementPanelPorts(t *testing.T) {
 	findings, err = checkPanelPorts(context.Background(), host)
 	if err != nil || len(findings) != 1 {
 		t.Fatalf("absent installation should be skipped: findings=%#v err=%v", findings, err)
+	}
+}
+
+func TestPanelPortChangeLeavesCoverageIncomplete(t *testing.T) {
+	for _, oldPortActive := range []bool{false, true} {
+		rows := []string{listenRow("00000000", 49200)}
+		if oldPortActive {
+			rows = append(rows, listenRow("00000000", 49152))
+		}
+		host := fakeHost{files: map[string][]byte{
+			"/proc/net/tcp":   tcpData(rows...),
+			onePanelCtlConfig: []byte("ORIGINAL_PASSWORD=fixture-secret\nORIGINAL_PORT=49152\n"),
+		}}
+		check := CheckFunc{"panel_listeners", checkPanelPorts}
+		report, err := NewWithHost(host, false, check).Scan(context.Background(), "local")
+		if err != nil || len(report.Findings) != 0 {
+			t.Fatalf("oldPortActive=%t findings=%#v err=%v", oldPortActive, report.Findings, err)
+		}
+		summary := string(report.Summary)
+		if !strings.Contains(summary, `"completedChecks":0`) || !strings.Contains(summary, "1Panel 当前端口未核实") ||
+			strings.Contains(summary, "TCP 49152") != oldPortActive || strings.Contains(summary, "49200") || strings.Contains(summary, "fixture-secret") {
+			t.Fatalf("oldPortActive=%t summary=%s", oldPortActive, summary)
+		}
 	}
 }
 

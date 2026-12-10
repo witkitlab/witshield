@@ -24,7 +24,7 @@ Linux `amd64` and `arm64`; Ubuntu/Debian is the primary target. No account, daem
 - Pending upgrades from APT's local package index.
 - World-accessible Docker sockets.
 
-The development build also checks database, cache, Docker TCP API, and panel listeners, Debian-family automatic upgrade settings, and suspected mining processes. External reachability depends on the firewall and cloud security groups. The process check requires root access.
+The development build also checks database, cache, Docker TCP API, and default BaoTa port listeners, Debian-family automatic upgrade settings, and suspected mining processes. The report marks the current 1Panel port as unverified and uses its installation port as a hint. External reachability depends on the firewall and cloud security groups. The process check requires root access.
 
 The report explains the top three findings and lists the rest. It also tries to count SSH login failures over the last 24 hours, distinct source IPs, and the top three sources. Unavailable logs are reported as unavailable, never as zero failures.
 

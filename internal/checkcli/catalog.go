@@ -96,7 +96,7 @@ var catalog = map[string]Advice{
 	},
 	"Management panel port listens on a non-loopback interface": {
 		Title: "管理面板端口监听在非回环地址",
-		Why:   "宝塔默认端口或 1Panel 安装时配置的端口正在监听。请确认端口对应的服务及外部访问范围。",
+		Why:   "宝塔默认端口正在监听。请确认端口对应的服务及外部访问范围。",
 		Manual: []string{
 			"确认服务及管理入口，开启面板的安全入口，评估是否需要修改默认端口。",
 			"在防火墙和云安全组中把面板访问限制在管理 IP 或可信私网。",

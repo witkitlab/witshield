@@ -63,16 +63,17 @@ const panelConfigLimit = 256 << 10
 
 func checkPanelPorts(_ context.Context, host Host) ([]domain.Finding, error) {
 	ports, portErr := readNonLoopbackTCPPorts(host)
-	panels := []servicePort{{8888, "BaoTa"}}
+	var findings []domain.Finding
+	if ports[8888] {
+		findings = append(findings, finding(domain.SeverityMedium, "network", "Management panel port listens on a non-loopback interface", "The default BaoTa port is listening beyond localhost. Check which service owns it and whether the network permits outside access.", "BaoTa TCP 8888", "Confirm the service, enable the panel's secure entrance, and restrict the port to trusted source addresses in the firewall and cloud security group."))
+	}
 	port, configErr := onePanelInstalledPort(host)
 	if port != 0 {
-		panels = append(panels, servicePort{port, "1Panel"})
-	}
-	var findings []domain.Finding
-	for _, panel := range panels {
-		if ports[panel.port] {
-			evidence := fmt.Sprintf("%s TCP %d", panel.name, panel.port)
-			findings = append(findings, finding(domain.SeverityMedium, "network", "Management panel port listens on a non-loopback interface", "A default or configured panel port is listening beyond localhost. Check which service owns it and whether the network permits outside access.", evidence, "Confirm the service, enable the panel's secure entrance, and restrict the port to trusted source addresses in the firewall and cloud security group."))
+		// Port changes update 1Panel's settings database independently of
+		// the original port in 1pctl. A matching listener is only a hint.
+		configErr = errors.New("1Panel 当前端口未核实")
+		if ports[port] {
+			configErr = fmt.Errorf("1Panel 当前端口未核实，TCP %d 仅匹配安装时记录的端口", port)
 		}
 	}
 	return findings, errors.Join(portErr, configErr)
@@ -90,7 +91,7 @@ func onePanelInstalledPort(host Host) (int, error) {
 		return 0, nil
 	}
 	if err != nil || len(data) > panelConfigLimit {
-		return 0, errors.New("the 1Panel installation port setting could not be read")
+		return 0, errors.New("1Panel 安装端口配置无法读取，当前端口未核实")
 	}
 
 	// 1Panel's installer stores its original port in a literal assignment
@@ -112,7 +113,7 @@ func onePanelInstalledPort(host Host) (int, error) {
 		}
 		break
 	}
-	return 0, errors.New("the 1Panel installation port setting is missing or invalid")
+	return 0, errors.New("1Panel 安装端口缺失或无效，当前端口未核实")
 }
 
 func (host SystemHost) readPanelConfig() ([]byte, error) {
