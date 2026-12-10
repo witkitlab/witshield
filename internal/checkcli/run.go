@@ -32,6 +32,10 @@ const usage = `用法：witshield check [选项]
   --fix                 体检后逐项修复可一键修复的问题（需要 sudo）
   --ai                  用你自己的大模型 API 解读报告（见 WITSHIELD_AI_* 环境变量）
   --json                输出 JSON
+  --card                生成 PNG 分享卡片（默认 witshield-card.png）
+  --card-out 路径       指定分享卡片的保存路径
+  --card-hide-numbers   用区间显示 SSH 登录失败次数
+  --card-license        显示分享卡片的内嵌字体许可证
   --no-color            不使用颜色
   --ssh-confirm-seconds 修复 SSH 后等待你确认新登录的秒数（默认 180，范围 30–600）
 `
@@ -75,6 +79,10 @@ func runWithDependencies(ctx context.Context, args []string, stdin io.Reader, st
 	useAI := fl.Bool("ai", false, "")
 	asJSON := fl.Bool("json", false, "")
 	noColor := fl.Bool("no-color", false, "")
+	card := fl.Bool("card", false, "")
+	cardOut := fl.String("card-out", "", "")
+	cardHideNumbers := fl.Bool("card-hide-numbers", false, "")
+	cardLicense := fl.Bool("card-license", false, "")
 	confirmSeconds := fl.Int("ssh-confirm-seconds", 180, "")
 	if err := fl.Parse(args); err != nil {
 		return 2
@@ -82,6 +90,13 @@ func runWithDependencies(ctx context.Context, args []string, stdin io.Reader, st
 	if fl.NArg() != 0 {
 		fmt.Fprintln(stderr, "check 不接受位置参数")
 		return 2
+	}
+	if *cardLicense {
+		if _, err := io.WriteString(stdout, cardFontLicense); err != nil {
+			fmt.Fprintf(stderr, "无法输出字体许可证：%v\n", err)
+			return 2
+		}
+		return 0
 	}
 	if *confirmSeconds < 30 || *confirmSeconds > 600 {
 		fmt.Fprintln(stderr, "--ssh-confirm-seconds 需要在 30 到 600 之间")
@@ -128,6 +143,22 @@ func runWithDependencies(ctx context.Context, args []string, stdin io.Reader, st
 		_ = enc.Encode(ToJSON(report, h))
 	} else {
 		Render(stdout, report, h, color)
+	}
+
+	if *card || *cardOut != "" || *cardHideNumbers {
+		path := *cardOut
+		if path == "" {
+			path = defaultCardPath
+		}
+		if err := writeCard(path, newCardData(report, h.SSHFailures, *cardHideNumbers)); err != nil {
+			fmt.Fprintf(stderr, "无法保存分享卡片：%v\n", err)
+			return 2
+		}
+		out := stdout
+		if *asJSON {
+			out = stderr
+		}
+		fmt.Fprintf(out, "分享卡片已保存：%s\n", path)
 	}
 
 	if *useAI {
