@@ -4,7 +4,7 @@ import { MarketingHome } from './marketing-home';
 
 const writeText = vi.fn().mockResolvedValue(undefined);
 const headline = '一条命令，检查服务器常见风险；能自动处理的，先预览，再由你确认。';
-const checkCommand = 'curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh && \\\nless check.sh && sudo bash check.sh --version v0.4.0';
+const checkCommand = 'curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.1/check.sh && \\\nless check.sh && sudo bash check.sh --version v0.4.1';
 
 beforeEach(() => {
   writeText.mockReset().mockResolvedValue(undefined);
@@ -20,10 +20,12 @@ describe('MarketingHome', () => {
 
     const hero = screen.getByRole('region', { name: headline });
     expect(within(hero).getByRole('heading', { level: 1 })).toHaveTextContent(headline);
-    expect(within(hero).getByText(/curl -fsSLO/)).toHaveTextContent(/check\.sh.*less check\.sh.*sudo bash check\.sh --version v0\.4\.0/);
+    expect(within(hero).getByText(/curl -fsSLO/)).toHaveTextContent(/check\.sh.*less check\.sh.*sudo bash check\.sh --version v0\.4\.1/);
     expect(within(hero).getByRole('button', { name: '复制' })).toBeInTheDocument();
-    expect(within(hero).getByText('v0.4.0 已发布')).toBeInTheDocument();
-    expect(within(hero).getByText(/--fix 仍为实验性功能/)).toBeInTheDocument();
+    expect(within(hero).getByText('v0.4.1 已发布')).toBeInTheDocument();
+    const releaseNote = within(hero).getByText(/--fix 已进入 beta/);
+    expect(releaseNote).toHaveTextContent('修改 SSH 前请备份并保留带外控制台');
+    expect(releaseNote).toHaveTextContent('用第二个窗口验证密钥登录');
     expect(within(hero).getByRole('img', { name: /巡御命令行演示/ })).toHaveAttribute('src', '/check-demo.gif');
     expect(within(hero).getByRole('link', { name: '打开完整演示' })).toHaveAttribute('href', '/demo');
     expect(hero).not.toContainElement(screen.getByTitle('跨端控制台 desktop'));
@@ -42,8 +44,10 @@ describe('MarketingHome', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('One command to check common server risks. Preview supported fixes, then decide what to apply.');
     expect(screen.getByRole('img', { name: /WitShield CLI walkthrough/ })).toHaveAttribute('src', '/check-demo.gif');
-    expect(screen.getAllByText('v0.4.0 · Released')).toHaveLength(2);
-    expect(screen.getByText(/Repairs with --fix remain experimental/)).toBeInTheDocument();
+    expect(screen.getAllByText('v0.4.1 · Released')).toHaveLength(2);
+    const releaseNote = screen.getByText(/Repairs with --fix are in beta/);
+    expect(releaseNote).toHaveTextContent('Back up the host and keep out-of-band console access');
+    expect(releaseNote).toHaveTextContent('Verify a new key-based login in a second window');
     expect(screen.getByText('AI proposes.')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'en');
   });

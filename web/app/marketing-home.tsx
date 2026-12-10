@@ -28,8 +28,8 @@ const copy = {
     title: '一条命令，检查服务器常见风险；能自动处理的，先预览，再由你确认。',
     lead: '先看安全分和最该处理的 3 件事。支持 Ubuntu / Debian，不装服务，不开端口。',
     checkCommandLabel: '先下载、审阅，再运行体检',
-    releaseBadge: 'v0.4.0 已发布',
-    releaseNote: '现可通过以下命令运行体检。体检只读，--fix 仍为实验性功能，需另行运行并逐项确认。',
+    releaseBadge: 'v0.4.1 已发布',
+    releaseNote: '以下命令运行只读体检。--fix 已进入 beta，需另行运行并逐项确认。修改 SSH 前请备份并保留带外控制台。修改后，用第二个窗口验证密钥登录，再确认保留配置。',
     checkDemoLabel: '从体检到确认修复',
     checkDemoHint: '终端流程演示',
     checkDemoAlt: '巡御命令行演示：查看安全报告，确认修复 SSH 和 shadow 权限，再次体检查看结果。',
@@ -90,8 +90,8 @@ const copy = {
     title: 'One command to check common server risks. Preview supported fixes, then decide what to apply.',
     lead: 'See your security score and the top 3 issues to address. For Ubuntu / Debian, with no service to install or port to open.',
     checkCommandLabel: 'Download, review, then run the check',
-    releaseBadge: 'v0.4.0 · Released',
-    releaseNote: 'Run the read-only check below. Repairs with --fix remain experimental and require a separate command and your approval for each change.',
+    releaseBadge: 'v0.4.1 · Released',
+    releaseNote: 'Run the read-only check below. Repairs with --fix are in beta and require a separate command and your approval for each change. Back up the host and keep out-of-band console access before changing SSH. Verify a new key-based login in a second window before keeping the change.',
     checkDemoLabel: 'From check to approved fixes',
     checkDemoHint: 'Terminal walkthrough',
     checkDemoAlt: 'WitShield CLI walkthrough: review the security report, approve SSH and shadow permission fixes, then check the results again.',
@@ -148,8 +148,8 @@ const copy = {
   },
 } as const;
 
-const checkCommand = `curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.0/check.sh && \\
-less check.sh && sudo bash check.sh --version v0.4.0`;
+const checkCommand = `curl -fsSLO https://github.com/witkitlab/witshield/releases/download/v0.4.1/check.sh && \\
+less check.sh && sudo bash check.sh --version v0.4.1`;
 
 const installCommand = `curl --proto '=https' --tlsv1.2 -fsSLo install.sh \\
   https://github.com/witkitlab/witshield/releases/latest/download/install.sh && \\

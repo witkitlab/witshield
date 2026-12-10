@@ -7,7 +7,7 @@ curl -fsSLO https://github.com/witkitlab/witshield/releases/latest/download/chec
 curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check.sh | sudo bash
 ```
 
-These commands run a one-shot check with the latest stable release from GitHub. In v0.4.0, repairs with `--fix` are experimental. Review the release notes and repair scope for the version you use. The first command downloads the script for review. The second executes the downloaded script directly. The script checks the binary's SHA-256 and the GitHub release workflow's Sigstore identity before running it. Review the script itself and trust its download source. [Latest stable release](https://github.com/witkitlab/witshield/releases/latest)
+**v0.4.1 is available.** These commands run a one-shot check with the latest stable release from GitHub. Repairs with `--fix` are in beta. Review the release notes and repair scope before proceeding. The first command downloads the script for review. The second executes the downloaded script directly. The script checks the binary's SHA-256 and the GitHub release workflow's Sigstore identity before running it. Review the script itself and trust its download source. [Latest stable release](https://github.com/witkitlab/witshield/releases/latest)
 
 [中文说明](README.md) · [Website](https://witshield.witkitlab.com) · [Threat model](docs/threat-model.md) · [Contributing](CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ Linux `amd64` and `arm64`; Ubuntu/Debian is the primary target. No account, daem
 - Pending upgrades from APT's local package index.
 - World-accessible Docker sockets.
 
-The development build also checks database, cache, Docker TCP API, and default BaoTa port listeners, Debian-family automatic upgrade settings, and suspected mining processes. The report marks the current 1Panel port as unverified and uses its installation port as a hint. External reachability depends on the firewall and cloud security groups. The process check requires root access.
+v0.4.1 also checks database, cache, Docker TCP API, and default BaoTa port listeners, Debian-family automatic upgrade settings, and suspected mining processes. The report marks the current 1Panel port as unverified and uses its installation port as a hint. External reachability depends on the firewall and cloud security groups. The process check requires root access.
 
 The report explains the top three findings and lists the rest. It also tries to count SSH login failures over the last 24 hours, distinct source IPs, and the top three sources. Unavailable logs are reported as unavailable, never as zero failures.
 
@@ -39,7 +39,7 @@ witshield version
 
 Check exit codes: `0` for a score of at least 60, `1` below 60, `2` for usage or runtime errors. Inspect JSON `summary` for incomplete coverage. `--fix` still returns according to the score before repairs; exit code `0` does not mean every repair succeeded. Inspect each repair result and scan again for a new score.
 
-In builds from the current main branch, `witshield check --card` creates a shareable `witshield-card.png` in the current directory with the score, grade, priority findings, and 24-hour SSH failure count when available. Use `--card-hide-numbers` to show a range for the count or `--card-out PATH` to choose the destination. If the destination already exists, choose a new path. PNG generation runs offline and omits hostnames, IP addresses, and raw evidence. Use `witshield check --card-license` to read the embedded font license.
+`witshield check --card` creates a shareable `witshield-card.png` in the current directory with the score, grade, priority findings, and 24-hour SSH failure count when available. Use `--card-hide-numbers` to show a range for the count or `--card-out PATH` to choose the destination. If the destination already exists, choose a new path. PNG generation runs offline and omits hostnames, IP addresses, and raw evidence. Use `witshield check --card-license` to read the embedded font license.
 
 ## Why allow repairs?
 
