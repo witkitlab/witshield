@@ -61,7 +61,11 @@ for test_script in scripts/tests/*.sh; do "$test_script"; done
 
 Gitee 仓库和发布令牌尚未配置，镜像实测暂缓。只有将仓库变量 `GITEE_MIRROR_ENABLED` 设为 `true` 才调度镜像任务；默认直接跳过，不进入 `release` Environment，也不影响 GitHub 发布。将来启用前，先创建 Gitee 的 `witkitlab/witshield` 仓库及 `main` 分支，在 GitHub 的 `release` Environment 配置仅有目标仓库权限的 `GITEE_TOKEN` secret，再把上述仓库变量设为 `true`。启用后仍会检查令牌，缺少可用令牌时跳过上传并记录摘要。
 
-DeepSeek 因缺少获授权的 API Key 尚未实测，配置示例不代表已验证可用；它是可选解读服务，不作为本地体检的依赖。
+v0.4.0 发布验收时因缺少获授权的 API Key，未实测 DeepSeek。AI 解读是可选功能，普通体检可以离线运行。
+
+### v0.4.1 CLI 验收
+
+v0.4.1 候选版在隔离环境中以合成体检数据，通过 OpenAI Chat Completions 兼容协议实际调用 DeepSeek V4 Pro，收到中文解读。实测显式设置了 `WITSHIELD_AI_MAX_OUTPUT_TOKENS=4096`，CLI 默认额度仍为 1200 token。[候选验收记录](qa/2026-12-10-v041-candidate.md#deepseek-实际调用)
 
 ## 版本流程
 
@@ -75,10 +79,10 @@ DeepSeek 因缺少获授权的 API Key 尚未实测，配置示例不代表已�
 6. 只有 preflight 全部通过后，`publish` job 才进入 `release` Environment 自动继续；
 7. 随后重新核对源码身份，下载 preflight 的短期制品，再登录 GHCR；
 8. 多架构镜像先按不可变 digest 推送且不附加公开版本标签，随后用 GitHub OIDC 和 Cosign 完成 keyless 签名；
-9. 把镜像 digest 写入 `CONTAINER_IMAGE.txt`，为安装器、归档、SBOM 和 digest 清单生成统一校验表并签名；
+9. 把镜像 digest 写入 `CONTAINER_IMAGE.txt`，为安装器、体检脚本、独立程序、归档、SBOM 和镜像 digest 清单生成 `SHA256SUMS`，校验文件哈希并签名。用 `SHA256SUMS.bundle` 复验校验表签名，并按不可变 digest 复验镜像签名。两项验签均限定为当前标签对应的发布工作流身份及 GitHub OIDC 签发者；
 10. 生成并存储 release archive 的 build provenance；
-11. 使用完全空白的 Docker 凭据目录按不可变 digest 验证匿名拉取；私有包会在创建草稿 Release 或任何公开标签前安全中止；
-12. 匿名拉取解析到预期 digest 后，创建草稿 Release，上传完整资产并逐项核对远端资产名称；
+11. 使用空白 Docker 凭据目录，匿名查询按不可变 digest 引用的镜像清单，核对返回的 digest 与构建输出一致；
+12. 只有签名验证和匿名 digest 核验都通过，才创建草稿 Release，上传完整资产并逐项核对远端资产名称；
 13. 把已签名 digest 提升为版本、次版本和 `latest` 镜像标签，再公开已经核验的草稿 Release；
 14. Release 公开后自动触发 `Release host smoke`：在 Ubuntu 22.04/24.04 的 amd64 原生临时机、Ubuntu 24.04 的 arm64 原生临时机，以及 Debian 12 的 amd64/arm64 systemd 容器中，用公开签名制品重做安装、初始化、Agent 注册、扫描、审批修复、回滚、服务重启、保留数据卸载、重装与彻底清理；任一矩阵失败都必须作为发布阻断事故处理；
 15. 在目标云厂商的干净原生虚拟机补做网络、内核和 nftables 拓扑烟测，并发布安全与升级说明。systemd 容器覆盖发行版用户态兼容性，但不能替代真实宿主机内核验证。
