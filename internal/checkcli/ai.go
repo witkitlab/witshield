@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,6 +43,7 @@ const aiHelp = `还没有配置大模型。巡御不内置任何密钥，用你�
   export WITSHIELD_AI_MODEL=deepseek-chat
   witshield check --ai
 
+如果模型在生成额度用完时还没有输出正文，可设置 WITSHIELD_AI_MAX_OUTPUT_TOKENS，默认 1200。
 通义千问、豆包、Kimi 等 OpenAI 兼容接口同理；Anthropic 接口另设 WITSHIELD_AI_PROTOCOL=anthropic_messages。
 发送给模型的只有安全分、检查覆盖率、问题等级与中文标题、SSH 登录失败次数和来源数量；不发送 IP、证据原文、主机名、日志或文件内容。`
 
@@ -74,11 +76,19 @@ func AIPrompt(r domain.Report, failures ...SSHFailures) []ai.Message {
 
 // Explain asks the user's model to explain the report.
 func Explain(ctx context.Context, cfg ai.Config, r domain.Report, failures ...SSHFailures) (string, error) {
+	outputTokens := 1200
+	if raw := strings.TrimSpace(os.Getenv("WITSHIELD_AI_MAX_OUTPUT_TOKENS")); raw != "" {
+		limit, err := strconv.Atoi(raw)
+		if err != nil {
+			return "", errors.New("WITSHIELD_AI_MAX_OUTPUT_TOKENS must be an integer")
+		}
+		outputTokens = limit
+	}
 	client, err := ai.New(cfg)
 	if err != nil {
 		return "", err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	return client.ChatWithOutputLimit(ctx, AIPrompt(r, failures...), 1200)
+	return client.ChatWithOutputLimit(ctx, AIPrompt(r, failures...), outputTokens)
 }

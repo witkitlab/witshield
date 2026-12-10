@@ -199,6 +199,47 @@ func TestResponsesParserRejectsIncompleteAndNonFinalContent(t *testing.T) {
 		})
 	}
 }
+
+func TestChatParserReportsTokenLimitWithoutFinalText(t *testing.T) {
+	tests := []struct {
+		name     string
+		body     string
+		wantText string
+		wantErr  string
+	}{
+		{
+			name:    "reasoning reaches token limit",
+			body:    `{"choices":[{"finish_reason":"length","message":{"content":null,"reasoning_content":"internal analysis"}}]}`,
+			wantErr: "response was incomplete: max_tokens",
+		},
+		{
+			name:     "preserve returned text at token limit",
+			body:     `{"choices":[{"finish_reason":"length","message":{"content":"answer","reasoning_content":"internal analysis"}}]}`,
+			wantText: "answer",
+		},
+		{
+			name:    "no text after stop",
+			body:    `{"choices":[{"finish_reason":"stop","message":{"content":"","reasoning_content":"internal analysis"}}]}`,
+			wantErr: "response contained no text",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseResponse(domain.AIProtocolOpenAIChat, []byte(tt.body))
+			if got != tt.wantText {
+				t.Errorf("text = %q, want %q", got, tt.wantText)
+			}
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Errorf("unexpected error: %v", err)
+				}
+			} else if err == nil || err.Error() != tt.wantErr {
+				t.Errorf("error = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestKeyRedactedFromUpstreamError(t *testing.T) {
 	secret := "super-secret-key"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(500); fmt.Fprint(w, "oops "+secret) }))

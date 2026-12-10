@@ -95,6 +95,8 @@ witshield check --ai
 
 这些是兼容接口的配置示例，不代表每个地域、模型和供应商实现均已实测。默认协议为 `openai_chat`，也支持 `openai_responses` 和 `anthropic_messages`；详见 [AI 提供方配置](docs/ai-providers.md)。
 
+独立 CLI 的默认生成额度为 1200 token。如果推理型模型用完额度后还未生成正文，可通过 `WITSHIELD_AI_MAX_OUTPUT_TOKENS` 设置 `1` 到 `16384` 之间的生成额度。
+
 `--ai` 会把安全分、已完成与总检查数、问题等级和中文标题，以及 SSH 登录失败次数和来源数量发送给你配置的上游；读不到 SSH 日志时会说明次数未知。不会发送 IP 地址、证据原文、主机名、日志或文件内容。使用前请确认上游的数据保留政策。模型回答只用于展示，不能触发修复。示例使用已下载的独立程序，不需要向 root 环境传递 API Key。
 
 ## 常见问题
