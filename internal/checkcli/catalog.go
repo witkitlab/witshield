@@ -78,6 +78,46 @@ var catalog = map[string]Advice{
 			"只在本机用的服务改为监听 127.0.0.1；需要对外的，在防火墙或云服务器安全组里只放行必要端口",
 		},
 	},
+	"Docker API listens on a non-loopback interface": {
+		Title: "Docker API 监听在非回环地址",
+		Why:   "2375 是 Docker 未启用 TLS 时常用的端口。控制 Docker 通常意味着取得主机的 root 权限。公网能否访问还取决于防火墙和云安全组。",
+		Manual: []string{
+			"用 sudo ss -ltnp 核对端口所属进程。",
+			"优先只保留 Unix socket。确需远程管理时，启用 TLS 双向认证，并在防火墙和云安全组中只允许可信来源。",
+		},
+	},
+	"Data service listens on a non-loopback interface": {
+		Title: "数据服务监听在非回环地址",
+		Why:   "数据库和缓存端口在本机回环以外监听。公网能否访问还取决于防火墙和云安全组。",
+		Manual: []string{
+			"用 sudo ss -ltnp 核对端口所属进程。",
+			"仅本机使用的服务改为监听回环地址。跨主机连接使用可信私网，并检查云安全组的入站规则。",
+		},
+	},
+	"Management panel port listens on a non-loopback interface": {
+		Title: "管理面板端口监听在非回环地址",
+		Why:   "宝塔默认端口或 1Panel 安装时配置的端口正在监听。请确认端口对应的服务及外部访问范围。",
+		Manual: []string{
+			"确认服务及管理入口，开启面板的安全入口，评估是否需要修改默认端口。",
+			"在防火墙和云安全组中把面板访问限制在管理 IP 或可信私网。",
+		},
+	},
+	"Automatic security upgrades are disabled": {
+		Title: "系统未启用自动安装安全更新",
+		Why:   "自动安装安全更新可以缩短系统已知漏洞的暴露时间。",
+		Manual: []string{
+			"安装 unattended-upgrades：sudo apt install unattended-upgrades",
+			"检查自动更新策略，选定维护窗口后启用：sudo dpkg-reconfigure unattended-upgrades",
+		},
+	},
+	"Suspected mining processes found": {
+		Title: "发现疑似挖矿进程",
+		Why:   "匹配到常见矿工名，或临时目录和已删除的可执行文件在连续采样中高占用 CPU。请结合本机业务确认进程用途。",
+		Manual: []string{
+			"用 ps -eo pid,comm,%cpu --sort=-%cpu 查看当前高占用进程。",
+			"核对进程所属服务或任务。确认异常后保留现场，再安排隔离和处置。",
+		},
+	},
 	"Host firewall is inactive": {
 		Title: "服务器防火墙没有开启",
 		Why:   "没有防火墙时，所有监听的端口都直接暴露在公网。云服务器的安全组能挡一部分，但最好两层都有。",

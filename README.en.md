@@ -24,6 +24,8 @@ Linux `amd64` and `arm64`; Ubuntu/Debian is the primary target. No account, daem
 - Pending upgrades from APT's local package index.
 - World-accessible Docker sockets.
 
+The development build also checks database, cache, Docker TCP API, and panel listeners, Debian-family automatic upgrade settings, and suspected mining processes. External reachability depends on the firewall and cloud security groups. The process check requires root access.
+
 The report explains the top three findings and lists the rest. It also tries to count SSH login failures over the last 24 hours, distinct source IPs, and the top three sources. Unavailable logs are reported as unavailable, never as zero failures.
 
 The wrapper runs a temporary binary and removes it on exit. Run the downloaded script again to repeat a check or pass `--fix`; if you downloaded the standalone release binary, use:

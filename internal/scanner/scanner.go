@@ -4,11 +4,13 @@ import (
 	"bufio"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,6 +29,7 @@ const (
 	ProbeFirewall     Probe = "firewall"
 	ProbeUpdates      Probe = "updates"
 	ProbeSSHEffective Probe = "ssh_effective"
+	ProbeAutoUpdates  Probe = "automatic_security_updates"
 )
 
 type Host interface {
@@ -118,6 +121,8 @@ func (h SystemHost) Probe(ctx context.Context, p Probe) ([]byte, error) {
 		candidates = [][]string{{"apt-get", "-s", "-o", "Debug::NoLocking=1", "upgrade"}}
 	case ProbeSSHEffective:
 		candidates = [][]string{{"sshd", "-T"}}
+	case ProbeAutoUpdates:
+		candidates = [][]string{{"/usr/bin/apt-config", "shell", "AutoUpgrade", "APT::Periodic::Unattended-Upgrade", "Enabled", "APT::Periodic::Enable"}}
 	default:
 		return nil, fmt.Errorf("unsupported probe %q", p)
 	}
@@ -339,69 +344,102 @@ func checkShadow(_ context.Context, h Host) ([]domain.Finding, error) {
 }
 
 func checkPorts(_ context.Context, h Host) ([]domain.Finding, error) {
+	seen, err := readNonLoopbackTCPPorts(h)
+	var ports []int
+	for port := range seen {
+		if port != 22 {
+			ports = append(ports, port)
+		}
+	}
+	if len(ports) == 0 {
+		return nil, err
+	}
+	sort.Ints(ports)
+	text := make([]string, len(ports))
+	for i, p := range ports {
+		text[i] = strconv.Itoa(p)
+	}
+	return []domain.Finding{finding(domain.SeverityInfo, "network", "Services listen on non-loopback interfaces", "Review listening services and confirm each port is intentionally reachable beyond localhost.", "Non-loopback TCP ports: "+strings.Join(text, ", "), "Restrict unnecessary listeners and firewall access to trusted networks.")}, err
+}
+
+func readNonLoopbackTCPPorts(h Host) (map[int]bool, error) {
 	paths := []string{"/proc/net/tcp", "/proc/net/tcp6"}
-	if isObserverRoot(h) {
-		// /proc/net is relative to the Agent's own network namespace even under
-		// a bind mount. Host PID 1 exposes the host namespace deliberately.
+	observer := isObserverRoot(h)
+	if observer {
+		// /proc/net addresses the Agent's network namespace even under a bind
+		// mount. Host PID 1 exposes the host namespace in observer mode.
 		paths = []string{"/proc/1/net/tcp", "/proc/1/net/tcp6"}
 	}
 	seen := map[int]bool{}
-	available := 0
 	var unavailable []string
 	for _, path := range paths {
 		b, err := h.ReadFile(path)
-		if errors.Is(err, os.ErrNotExist) {
-			if isObserverRoot(h) {
-				unavailable = append(unavailable, path)
+		if err != nil {
+			// Linux without IPv6 may omit the native tcp6 table.
+			if !observer && path == "/proc/net/tcp6" && errors.Is(err, os.ErrNotExist) {
+				continue
 			}
+			unavailable = append(unavailable, path)
 			continue
 		}
-		if err != nil {
-			if isObserverRoot(h) {
-				unavailable = append(unavailable, path)
-				continue
-			}
-			return nil, err
-		}
-		available++
-		for _, line := range strings.Split(string(b), "\n")[1:] {
-			f := strings.Fields(line)
-			if len(f) < 4 || f[3] != "0A" {
-				continue
-			}
-			parts := strings.Split(f[1], ":")
-			if len(parts) != 2 || procLoopback(parts[0]) {
-				continue
-			}
-			port, e := strconv.ParseInt(parts[1], 16, 32)
-			if e == nil {
-				seen[int(port)] = true
-			}
+		if !addNonLoopbackTCPPorts(b, seen) {
+			unavailable = append(unavailable, path)
 		}
 	}
-	var ports []int
-	for p := range seen {
-		if p != 22 {
-			ports = append(ports, p)
-		}
+	if len(unavailable) != 0 {
+		return seen, fmt.Errorf("host TCP socket coverage is incomplete; unavailable: %s", strings.Join(unavailable, ", "))
 	}
-	sort.Ints(ports)
-	var findings []domain.Finding
-	if len(ports) != 0 {
-		text := make([]string, len(ports))
-		for i, p := range ports {
-			text[i] = strconv.Itoa(p)
-		}
-		findings = []domain.Finding{finding(domain.SeverityInfo, "network", "Services listen on non-loopback interfaces", "Review listening services and confirm each port is intentionally reachable beyond localhost.", "Non-loopback TCP ports: "+strings.Join(text, ", "), "Restrict unnecessary listeners and firewall access to trusted networks.")}
-	}
-	if isObserverRoot(h) && (available == 0 || len(unavailable) != 0) {
-		return findings, fmt.Errorf("host TCP socket coverage is incomplete; unavailable: %s", strings.Join(unavailable, ", "))
-	}
-	return findings, nil
+	return seen, nil
 }
-func procLoopback(hexAddr string) bool {
-	upper := strings.ToUpper(hexAddr)
-	return upper == "0100007F" || upper == "00000000000000000000000001000000"
+
+func addNonLoopbackTCPPorts(data []byte, seen map[int]bool) bool {
+	rows := strings.Split(string(data), "\n")
+	if !strings.Contains(rows[0], "local_address") {
+		return false
+	}
+	complete := true
+	for _, row := range rows[1:] {
+		fields := strings.Fields(row)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) < 4 {
+			complete = false
+			continue
+		}
+		if fields[3] != "0A" {
+			continue
+		}
+		address, portHex, ok := strings.Cut(fields[1], ":")
+		port, err := strconv.ParseUint(portHex, 16, 16)
+		ip := procAddress(address)
+		if !ok || err != nil || port == 0 || !ip.IsValid() {
+			complete = false
+			continue
+		}
+		if !ip.Unmap().IsLoopback() {
+			seen[int(port)] = true
+		}
+	}
+	return complete
+}
+
+func procAddress(raw string) netip.Addr {
+	if len(raw) != 8 && len(raw) != 32 {
+		return netip.Addr{}
+	}
+	var address [16]byte
+	bytes := address[:len(raw)/2]
+	if _, err := hex.Decode(bytes, []byte(raw)); err != nil {
+		return netip.Addr{}
+	}
+	// Procfs prints each 32-bit address word in native byte order.
+	for i := 0; i < len(bytes); i += 4 {
+		word := bytes[i : i+4]
+		binary.BigEndian.PutUint32(word, binary.NativeEndian.Uint32(word))
+	}
+	ip, _ := netip.AddrFromSlice(bytes)
+	return ip
 }
 
 func checkFirewall(ctx context.Context, h Host) ([]domain.Finding, error) {
