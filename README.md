@@ -7,7 +7,7 @@ curl -fsSLO https://github.com/witkitlab/witshield/releases/latest/download/chec
 curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check.sh | sudo bash
 ```
 
-以上命令使用 GitHub 的最新稳定发行版。`--fix` 在 v0.4.0 为实验性功能，使用前请核对对应版本的发布说明与修复范围。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。[最新稳定发行版](https://github.com/witkitlab/witshield/releases/latest)
+**v0.4.1 已发布。** 以上命令使用 GitHub 的最新稳定发行版。`--fix` 已进入 beta，使用前请核对发布说明与修复范围。第一条先下载并审阅脚本，第二条直接执行远程脚本。`check.sh` 下载程序后会校验 SHA-256 和 GitHub 发布工作流的 Sigstore 签名，任一校验失败都会停止。脚本本身需要你信任下载来源，推荐先审阅。[最新稳定发行版](https://github.com/witkitlab/witshield/releases/latest)
 
 [产品官网](https://witshield.witkitlab.com) · [English](README.en.md) · [安全模型](docs/threat-model.md) · [参与贡献](CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ curl -fsSL https://github.com/witkitlab/witshield/releases/latest/download/check
 - **系统更新**：APT 本地包索引中是否有已安装软件包的待更新版本。
 - **Docker 接口**：本机 Docker socket 是否对所有用户开放。
 
-开发版还检查数据库、缓存、Docker TCP API 和宝塔默认端口的监听情况，以及 Debian 系统的自动更新配置和疑似挖矿进程。1Panel 的安装端口只作为线索，当前端口标为未核实。公网能否访问监听端口还取决于防火墙和云安全组。进程检查需要 root 权限。
+v0.4.1 还检查数据库、缓存、Docker TCP API 和宝塔默认端口的监听情况，以及 Debian 系统的自动更新配置和疑似挖矿进程。1Panel 的安装端口只作为线索，当前端口标为未核实。公网能否访问监听端口还取决于防火墙和云安全组。进程检查需要 root 权限。
 
 报告先展开最该处理的 3 件事，再列出其余问题，并给出原因、证据和手动处理建议。它还会尝试读取最近 24 小时的 SSH 登录失败次数、来源 IP 数和最多 3 个来源；读不到日志时显示“没有读到 SSH 日志”，不会把缺失数据当作 0 次。
 
@@ -41,7 +41,7 @@ witshield version
 
 `check` 的退出码为安全分 ≥ 60 时 `0`、低于 60 时 `1`、用法或运行错误时 `2`。分数可能只有部分覆盖，脚本仍应同时检查 JSON 中的 `summary`。`--fix` 仍按修复前的分数返回，退出码 `0` 不代表每项修复都成功；请核对逐项结果，并重新体检查看新的分数。
 
-在当前主分支的源码构建版中，`witshield check --card` 在当前目录生成 `witshield-card.png`，包含安全分、等级和优先处理事项。能读取 SSH 日志时，卡片也会显示最近 24 小时的失败次数。`--card-hide-numbers` 将次数显示为区间，`--card-out 路径` 可另存。路径已存在时，请选择新路径。卡片离线生成，省略主机名、IP 和原始证据。`witshield check --card-license` 可查看内嵌字体的许可证。
+`witshield check --card` 在当前目录生成 `witshield-card.png`，包含安全分、等级和优先处理事项。能读取 SSH 日志时，卡片也会显示最近 24 小时的失败次数。`--card-hide-numbers` 将次数显示为区间，`--card-out 路径` 可另存。路径已存在时，请选择新路径。卡片离线生成，省略主机名、IP 和原始证据。`witshield check --card-license` 可查看内嵌字体的许可证。
 
 ## 为什么敢让它修
 
